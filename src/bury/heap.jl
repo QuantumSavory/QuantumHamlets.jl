@@ -157,9 +157,12 @@ function _bury_heap_run(g, r0, global_heap, region_heap, verbose)
         cost = global_heap.weights[choice]
         verbose && _bury_trace_choice(display_remaining, choice, Float64(cost))
         take_neighborhood = remaining >= cost
-        remaining -= take_neighborhood ? cost : 1
+        # Colored neighbors remain candidates until processed. A singleton
+        # fallback on one of them adds nothing and must not consume capacity.
+        debit = take_neighborhood ? cost : Int(!colored[choice])
+        remaining -= debit
         if verbose
-            display_remaining -= take_neighborhood ? Float64(cost) : 1
+            display_remaining -= take_neighborhood ? Float64(debit) : debit
         end
 
         # Remove only the chosen vertex. Doing so before updates changes no

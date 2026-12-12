@@ -137,7 +137,8 @@ scan can help small or dense workloads, particularly seeded calls.
 
 Every backend requires an integer target in `0:nv(g)`; an empty graph supports
 target zero. Invalid inputs raise `ArgumentError` before starting the algorithm.
-`verbose=true` prints the original round-by-round trace with every backend.
+`verbose=true` prints a round-by-round trace with every backend. Remaining
+capacity counts only newly colored vertices, including singleton fallbacks.
 """
 function bury(g::Graphs.Graph, r0=nv(g)÷2; backend::Symbol=:heap, verbose=false)
     _bury_check_backend(backend)
@@ -325,6 +326,10 @@ explicit positional seed starts the original regional rule; it need not be
 selected first. Omit the seed to run [`best_sqrt_seed`](@ref), using the chosen
 backend for every candidate and the final partition. Sampling order, duplicate
 samples, scoring, and tie policies are unchanged.
+
+Capacity is charged only for newly colored vertices. Correcting the historical
+debit for an already colored singleton can change seeded partitions and the
+winning seed, even with the same random stream.
 
 Every backend requires a nonempty graph, an integer target in `0:nv(g)`, and
 an explicit integer seed in `1:nv(g)`. Invalid inputs raise `ArgumentError`

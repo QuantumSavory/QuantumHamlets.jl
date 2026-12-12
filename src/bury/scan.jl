@@ -68,7 +68,8 @@ function _bury_scan_colors(g::Graphs.Graph, r0::Integer;
         cost, choice = _bury_scan_minimum(weights, region)
         verbose && _bury_trace_choice(remaining, choice, cost)
         whole_neighborhood = remaining >= cost
-        remaining -= whole_neighborhood ? cost : 1
+        # An already colored choice can still be eligible for processing.
+        remaining -= whole_neighborhood ? cost : Int(!colored[choice])
 
         # Preserve the reference update order: choice, then its neighbors.
         ncolored += _bury_scan_color!(g, choice, weights, colored)

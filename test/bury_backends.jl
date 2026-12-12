@@ -1,6 +1,8 @@
-# This module contains the pre-backend algorithms, not calls through the new
-# dispatch wrappers. It remains an independent reference for every backend.
+# Preserve the frozen pre-backend implementation for ordinary BURY outputs.
+# Its capacity defect is intentional historical data, not an oracle for seeded
+# partitions, any corrected budget counters, or seed-search winners.
 include("reference/bury_original.jl")
+include("reference/bury_seeded_corrected.jl")
 
 const BURY_BACKENDS = (:heap, :scan, :legacy)
 
@@ -35,7 +37,82 @@ function backend_disconnected_graph(n=12)
     return g
 end
 
-@testset "BURY backends against the frozen implementation" begin
+function backend_capacity_graph(n=9)
+    g = SimpleGraph(n)
+    for u in (1, 3, 4, 5, 6), v in (1, 3, 4, 5, 6)
+        u < v && add_edge!(g, u, v)
+    end
+    for (u, v) in ((1, 2), (7, 9), (9, 8))
+        add_edge!(g, u, v)
+    end
+    return g
+end
+
+# Public traces expose the budget at the next round, after the preceding
+# assignment. Check final cardinality separately: the final budget is not printed.
+function check_bury_trace_capacity(output, target)
+    budgets = [parse(Float64, m.captures[1])
+               for m in eachmatch(r"Starting round\. r=([^\n]+)", output)]
+    counts = [length(collect(eachmatch(r"\b(?:true|1)\b", m.captures[1])))
+              for m in eachmatch(r"Updated Colored table\n(?:Bool)?\[([^\]]*)\]", output)]
+    @test length(budgets) == length(counts)
+    if target == 0
+        @test isempty(budgets)
+    else
+        @test !isempty(budgets)
+        @test budgets == [target; target .- counts[1:end-1]]
+        @test all(>=(0), budgets)
+        @test last(counts) == target
+    end
+    return budgets, counts
+end
+
+@testset "BURY backends against independent references" begin
+    @testset "Seeded remaining-capacity regressions" begin
+        star = star_graph(6)
+        regression = backend_capacity_graph()
+        balanced = backend_capacity_graph(10)
+        # Document the intended incompatibility without changing history.
+        @test findall(last(OriginalBury.bury_seeded(regression, 4, 2))) == [1, 2, 7, 8]
+        @test findall(last(CorrectedSeededBury.bury_seeded(regression, 4, 2))) == [1, 2, 7, 9]
+        for backend in BURY_BACKENDS
+            result, output = capture_bury_output(() -> Q.bury_seeded(star, 3, 2; backend, verbose=true))
+            @test findall(last(result)) == [1, 2, 3]
+            budgets, counts = check_bury_trace_capacity(output, 3)
+            @test budgets == [3, 1, 1]
+            @test counts == [2, 2, 3]
+
+            # Shared kernels also correct ordinary BURY's diagnostic budget.
+            # With only the clique and pendant, global selection can revisit
+            # the assigned center, though this does not change the partition.
+            ordinary, _ = induced_subgraph(regression, 1:6)
+            result, output = capture_bury_output(() -> Q.bury(ordinary, 3; backend, verbose=true))
+            @test result == OriginalBury.bury(ordinary, 3)
+            @test (result, output) == capture_bury_output(() -> CorrectedSeededBury.bury(ordinary, 3; verbose=true))
+            budgets, counts = check_bury_trace_capacity(output, 3)
+            @test budgets == [3, 1, 1]
+            @test counts == [2, 2, 3]
+
+            for (g, target, expected) in ((regression, 4, [1, 2, 7, 9]),
+                                          (balanced, 5, [1, 2, 7, 9, 10]))
+                original = copy(g)
+                actual, output = capture_bury_output(() -> Q.bury_seeded(g, target, 2; backend, verbose=true))
+                @test findall(last(actual)) == expected
+                check_bury_result(actual, CorrectedSeededBury.bury_seeded(g, target, 2), target)
+                check_bury_trace_capacity(output, target)
+                @test g == original
+            end
+
+            # An assigned neighbor must still be eligible for selection: the
+            # second choice is vertex 2, which grows the partition to vertex 3.
+            result, output = capture_bury_output(() -> Q.bury_seeded(path_graph(6), 3, 1; backend, verbose=true))
+            @test findall(last(result)) == [1, 2, 3]
+            @test occursin("Chose vertex 2 for the price of 1.0", output)
+            check_bury_trace_capacity(output, 3)
+        end
+        @test findall(last(Q.bury_seeded(regression, 4, 2))) == [1, 2, 7, 9]
+    end
+
     @testset "Every labeled simple graph on 1 to 5 vertices" begin
         for n in 1:5
             @testset "$n vertices" begin
@@ -52,7 +129,7 @@ end
                             check_bury_result(Q.bury(g, target; backend), expected, target)
                         end
                         for seed in 1:n
-                            expected = OriginalBury.bury_seeded(g, target, seed)
+                            expected = CorrectedSeededBury.bury_seeded(g, target, seed)
                             for backend in BURY_BACKENDS
                                 check_bury_result(Q.bury_seeded(g, target, seed; backend), expected, target)
                             end
@@ -61,7 +138,7 @@ end
                     for k in 1:n
                         n % k == 0 || continue
                         for (partitioner, reference) in ((Q.bury_k, OriginalBury.bury_k),
-                                                         (Q.bury_k_seeded, OriginalBury.bury_k_seeded))
+                                                         (Q.bury_k_seeded, CorrectedSeededBury.bury_k_seeded))
                             expected = reference(g, k)
                             for backend in BURY_BACKENDS
                                 actual = partitioner(g, k; backend)
@@ -81,7 +158,8 @@ end
         fixtures = (path_graph(128), cycle_graph(120), star_graph(128),
                     SimpleGraph(64), grid([10, 12]), backend_disconnected_graph(),
                     random_regular_graph(128, 3; rng),
-                    erdos_renyi(96, 0.4; rng), complete_graph(48), grid([32, 32]))
+                    erdos_renyi(96, 0.4; rng), complete_graph(48), grid([32, 32]),
+                    backend_capacity_graph(), backend_capacity_graph(10))
         for g in fixtures
             original = copy(g)
             n = nv(g)
@@ -91,13 +169,13 @@ end
                 for backend in BURY_BACKENDS
                     check_bury_result(Q.bury(g, target; backend), expected, target)
                     for seed in unique([1, n ÷ 2, n])
-                        seeded_expected = OriginalBury.bury_seeded(g, target, seed)
+                        seeded_expected = CorrectedSeededBury.bury_seeded(g, target, seed)
                         check_bury_result(Q.bury_seeded(g, target, seed; backend), seeded_expected, target)
                     end
                 end
             end
             @test Q.bury(g) == OriginalBury.bury(g)
-            @test Q.bury_seeded(g, n ÷ 2, 1) == OriginalBury.bury_seeded(g, n ÷ 2, 1)
+            @test Q.bury_seeded(g, n ÷ 2, 1) == CorrectedSeededBury.bury_seeded(g, n ÷ 2, 1)
             @test g == original
         end
         empty = SimpleGraph(0)
@@ -110,18 +188,36 @@ end
         @test last(Q.bury(path_graph(6), 3)) == [true, true, true, false, false, false]
         for backend in BURY_BACKENDS
             @test Q.bury_seeded(SimpleGraph(6), 4, 6; backend) ==
-                  OriginalBury.bury_seeded(SimpleGraph(6), 4, 6)
+                  CorrectedSeededBury.bury_seeded(SimpleGraph(6), 4, 6)
+        end
+    end
+
+    @testset "Random labeled graphs and budget traces" begin
+        rng = Xoshiro(0x6361706163697479)
+        for n in (6, 9, 16, 31), density in (0.05, 0.2, 0.5, 0.9), trial in 1:4
+            g = erdos_renyi(n, density; rng)
+            original = copy(g)
+            for target in unique([0, 1, n ÷ 4, n ÷ 2, n - 1, n]), seed in unique([1, rand(rng, 1:n), n])
+                expected = CorrectedSeededBury.bury_seeded(g, target, seed)
+                for backend in BURY_BACKENDS
+                    actual, output = capture_bury_output(() -> Q.bury_seeded(g, target, seed; backend, verbose=true))
+                    check_bury_result(actual, expected, target)
+                    check_bury_trace_capacity(output, target)
+                    @test Q.bury_seeded(g, target, seed; backend) == actual
+                end
+            end
+            @test g == original
         end
     end
 
     @testset "Multipartition and simplified API routing" begin
         for g in (path_graph(12), grid([4, 4]), backend_disconnected_graph(),
-                  complete_graph(12)), k in (1, 2, 3, 4, nv(g))
+                  complete_graph(12), backend_capacity_graph(10)), k in (1, 2, 3, 4, nv(g))
             nv(g) % k == 0 || continue
             original = copy(g)
             for (algorithm, partitioner, reference) in
                     ((:bury, Q.bury_k, OriginalBury.bury_k),
-                     (:bury_seeded, Q.bury_k_seeded, OriginalBury.bury_k_seeded))
+                     (:bury_seeded, Q.bury_k_seeded, CorrectedSeededBury.bury_k_seeded))
                 expected = reference(g, k)
                 @test partitioner(g, k) == expected
                 @test Q.registry(Q.partition_graph(g, k; algorithm)) == expected
@@ -138,16 +234,16 @@ end
         @test Q._bury_color_kernel(:scan) === Q._bury_scan_colors
     end
 
-    @testset "Verbose traces preserve public behavior" begin
+    @testset "Corrected verbose budgets and preserved trace format" begin
         for g in (path_graph(6), complete_graph(6), star_graph(8),
-                  backend_disconnected_graph(), SimpleGraph(5))
+                  backend_disconnected_graph(), SimpleGraph(5), backend_capacity_graph())
             for target in unique([0, 1, nv(g) ÷ 2, nv(g)])
-                expected = capture_bury_output(() -> OriginalBury.bury(g, target; verbose=true))
+                expected = capture_bury_output(() -> CorrectedSeededBury.bury(g, target; verbose=true))
                 for backend in BURY_BACKENDS
                     @test capture_bury_output(() -> Q.bury(g, target; backend, verbose=true)) == expected
                 end
                 for seed in unique([1, nv(g)])
-                    expected = capture_bury_output(() -> OriginalBury.bury_seeded(g, target, seed; verbose=true))
+                    expected = capture_bury_output(() -> CorrectedSeededBury.bury_seeded(g, target, seed; verbose=true))
                     for backend in BURY_BACKENDS
                         @test capture_bury_output(() -> Q.bury_seeded(g, target, seed; backend, verbose=true)) == expected
                     end
@@ -156,7 +252,7 @@ end
         end
         g = path_graph(6)
         for (partitioner, reference) in ((Q.bury_k, OriginalBury.bury_k),
-                                        (Q.bury_k_seeded, OriginalBury.bury_k_seeded))
+                                        (Q.bury_k_seeded, CorrectedSeededBury.bury_k_seeded))
             expected = capture_bury_output(() -> reference(g, 3; verbose=true))
             for backend in BURY_BACKENDS
                 @test capture_bury_output(() -> partitioner(g, 3; backend, verbose=true)) == expected
@@ -165,17 +261,18 @@ end
     end
 
     @testset "Seed search, automatic defaults, and RNG consumption" begin
-        for g in (path_graph(12), grid([4, 4]), backend_disconnected_graph())
+        for g in (path_graph(12), grid([4, 4]), backend_disconnected_graph(),
+                  backend_capacity_graph(), backend_capacity_graph(10), SimpleGraph(9))
             original = copy(g)
             target = nv(g) ÷ 2
-            expected = capture_bury_output(() -> OriginalBury.best_seed(g, target; verbose=true))
+            expected = capture_bury_output(() -> CorrectedSeededBury.best_seed(g, target; verbose=true))
             for backend in BURY_BACKENDS
                 @test capture_bury_output(() -> Q.best_seed(g, target; backend, verbose=true)) == expected
             end
             for rngseed in (71, 991)
-                sampled = capture_bury_rng(() -> OriginalBury.best_sqrt_seed(g, target; verbose=true), rngseed)
-                automatic = capture_bury_rng(() -> OriginalBury.bury_seeded(g, target; verbose=true), rngseed)
-                omitted_target = capture_bury_rng(() -> OriginalBury.bury_seeded(g), rngseed)
+                sampled = capture_bury_rng(() -> CorrectedSeededBury.best_sqrt_seed(g, target; verbose=true), rngseed)
+                automatic = capture_bury_rng(() -> CorrectedSeededBury.bury_seeded(g, target; verbose=true), rngseed)
+                omitted_target = capture_bury_rng(() -> CorrectedSeededBury.bury_seeded(g), rngseed)
                 @test capture_bury_rng(() -> Q.bury_seeded(g), rngseed) == omitted_target
                 for backend in BURY_BACKENDS
                     @test capture_bury_rng(() -> Q.best_sqrt_seed(g, target; backend, verbose=true), rngseed) == sampled
@@ -184,6 +281,32 @@ end
                 end
             end
             @test g == original
+        end
+
+        # Verify the caller-owned stream directly: exactly ceil(sqrt(n)) draws,
+        # with replacement, and the first sampled seed wins score ties.
+        for g in (backend_capacity_graph(), SimpleGraph(9)), rngseed in (71, 991)
+            control = Xoshiro(rngseed)
+            samples = [rand(control, vertices(g)) for _ in 1:ceil(Int, sqrt(nv(g)))]
+            next_draw = rand(control, UInt64)
+            scores = [first(Q.matching_cost_of_partition(
+                          Q.quantumLand(first(CorrectedSeededBury.bury_seeded(g, 4, seed)), 2, nv(g)), g))
+                      for seed in samples]
+            winner = samples[argmin(scores)]
+            for backend in BURY_BACKENDS
+                rng = Xoshiro(rngseed)
+                @test Q.best_sqrt_seed(g, 4; backend, rng, log_improvements=false) == winner
+                @test rand(rng, UInt64) == next_draw
+                rng = Xoshiro(rngseed)
+                Random.seed!(451)
+                next_global = rand(UInt64)
+                Random.seed!(451)
+                result, output = capture_bury_output(() -> Q.bury_seeded(g, 4; backend, rng, log_improvements=false))
+                @test result == CorrectedSeededBury.bury_seeded(g, 4, winner)
+                @test isempty(output)
+                @test rand(rng, UInt64) == next_draw
+                @test rand(UInt64) == next_global
+            end
         end
     end
 
@@ -212,7 +335,7 @@ end
             # backend, while retaining its automatic-seed RNG stream and logs.
             expected_seeded = capture_bury_rng(
                 () -> OriginalBury.bury_not_balanced_bipartition(g, 2, 4;
-                      bury_v=OriginalBury.bury_seeded, cost_f=zero_cost), 101)
+                      bury_v=CorrectedSeededBury.bury_seeded, cost_f=zero_cost), 101)
             @test capture_bury_rng(
                 () -> Q.bury_not_balanced_bipartition(g, 2, 4;
                       backend, bury_v=Q.bury_seeded, cost_f=zero_cost), 101) == expected_seeded

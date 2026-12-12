@@ -1,5 +1,5 @@
-# Original algorithm bodies retained as an independent compatibility backend.
-# Public wrappers validate inputs before entering these unchanged bodies.
+# Original algorithm structure retained as an independent compatibility backend,
+# with corrected capacity accounting. Public wrappers validate inputs.
 
 function _bury_legacy(g::Graphs.Graph, r0; verbose=false)
     r = r0
@@ -33,7 +33,8 @@ function _bury_legacy(g::Graphs.Graph, r0; verbose=false)
             r -= cost
         else
             nbd = choice
-            r -= 1
+            # Processing an assigned vertex does not use another slot.
+            r -= Int(!colored[choice])
         end
 
         for v in nbd
@@ -99,7 +100,8 @@ function _bury_seeded_legacy(g::Graphs.Graph, r0, seed; verbose=false)
             r -= cost
         else
             nbd = choice
-            r -= 1
+            # Processing an assigned vertex does not use another slot.
+            r -= Int(!colored[choice])
         end
 
         for v in nbd
