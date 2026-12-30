@@ -2,7 +2,7 @@
 
 julia_version = "1.12.6"
 manifest_format = "2.0"
-project_hash = "ff31825e6b405f9fd6e748f15e3af1f936ce3275"
+project_hash = "ffe7e370439d6c2fd7d5091265d41eb8b92878ad"
 
 [[deps.AbstractAlgebra]]
 deps = ["Compat", "LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions"]
@@ -707,9 +707,9 @@ version = "0.3.31"
 
 [[deps.IGraphs]]
 deps = ["CEnum", "Graphs", "igraph_jll"]
-git-tree-sha1 = "f6d23415609e746b01ccb246a02fe9eb6001e9c6"
+git-tree-sha1 = "e7caa5c35d88d31338972d167a1155fd67e78677"
 uuid = "647e90d3-2106-487c-adb4-c91fc07b96ea"
-version = "0.10.17"
+version = "1.0.0"
 
 [[deps.ImageAxes]]
 deps = ["AxisArrays", "ImageBase", "ImageCore", "Reexport", "SimpleTraits"]
@@ -1781,9 +1781,9 @@ version = "0.4.1"
 
 [[deps.Unitful]]
 deps = ["Dates", "LinearAlgebra", "Random"]
-git-tree-sha1 = "d8667c3dbf440c68bfc46d5532821d28166a6207"
+git-tree-sha1 = "cfe2986771bc62e6e636538cfc23f4848b6e09c5"
 uuid = "1986cc42-f94f-5a68-af5c-568840ba703d"
-version = "1.30.0"
+version = "1.30.1"
 
     [deps.Unitful.extensions]
     ConstructionBaseUnitfulExt = "ConstructionBase"
@@ -1898,9 +1898,9 @@ version = "1.6.0+1"
 
 [[deps.igraph_jll]]
 deps = ["Arpack_jll", "Artifacts", "CompilerSupportLibraries_jll", "GLPK_jll", "GMP_jll", "JLLWrappers", "LLVMOpenMP_jll", "Libdl", "XML2_jll", "libblastrampoline_jll"]
-git-tree-sha1 = "6750b91441e32f531ee425359d9772bea77109e6"
+git-tree-sha1 = "37850eefa92860e782abe0476fdd45648941c504"
 uuid = "4d841945-e0c2-5143-9479-18e4f0102556"
-version = "0.10.15+0"
+version = "1.0.0+0"
 
 [[deps.isoband_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
