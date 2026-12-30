@@ -21,6 +21,6 @@ include("../resources/comparison_scores.jl")
     ax = QuantumHamlets.CairoMakie.Axis(f[1, 1]; ylabel=COMPARISON_OBJECTIVE_LABEL)
     plot = QuantumHamlets.CairoMakie.scatterlines!(ax, [4, 4], scores)
     @test plot isa QuantumHamlets.Makie.ScatterLines
-    @test ax.ylabel[] == "Pairwise cut rank (GF(2))"
+    @test ax.ylabel[] == "Pairwise cut-rank"
 end
 end
