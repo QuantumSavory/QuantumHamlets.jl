@@ -2,7 +2,7 @@
 
 julia_version = "1.12.6"
 manifest_format = "2.0"
-project_hash = "a3d159c66418134e6254ff996b47f63d5c711795"
+project_hash = "a02be4d2388bd1141338ba75be0416bdf7e67e15"
 
 [[deps.AbstractAlgebra]]
 deps = ["LinearAlgebra", "MacroTools", "PrecompileTools", "Preferences", "Random", "RandomExtensions", "SparseArrays"]
@@ -985,9 +985,9 @@ version = "0.6.7"
 
 [[deps.Metis]]
 deps = ["CEnum", "LinearAlgebra", "METIS_jll", "SparseArrays"]
-git-tree-sha1 = "54aca4fd53d39dcd2c3f1bef367b6921e8178628"
+git-tree-sha1 = "85196b4e1e8800da20e82b3fe97e360bfeca19d6"
 uuid = "2679e427-3c69-5b7f-982b-ece356f1e94b"
-version = "1.5.0"
+version = "1.7.0"
 
     [deps.Metis.extensions]
     MetisGraphs = "Graphs"
