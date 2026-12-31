@@ -1,0 +1,1 @@
+Update PR #13 to run the actual test suite against the downgraded dependencies without re-resolving. Verify the test sets run and report any genuine lower-bound failures. And then also confirm that all the new workflow yml files are as close as possible to the typical yml file for similar tasks in the rest of the github org.

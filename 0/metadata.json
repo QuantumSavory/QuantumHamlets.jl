@@ -1,0 +1,44 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB6EGD8W9ST1W12D1SMXP5XR",
+  "session_id": "01a2c98b-28d6-7372-b3df-a9d3b73ddc8d",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-31T16:21:40.191891786Z",
+  "branch": "Krastanov/codex/hamlets-test-ci",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".github/workflows/ci.yml"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.3-astra",
+  "turn_id": "b33191067de6",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 27425,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2112769,
+    "output_tokens": 8216,
+    "api_call_count": 20
+  },
+  "session_token_usage": {
+    "input_tokens": 177909,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 5240154,
+    "output_tokens": 18689,
+    "api_call_count": 73
+  },
+  "redaction": {
+    "replacements": 43,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 43,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
