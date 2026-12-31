@@ -1,0 +1,1 @@
+Go ahead and bump the IGraphs lower bound to 0.10.17 in PR #13, keeping 1.0 support, and verify that downgrade CI passes. Then merge the PRs
