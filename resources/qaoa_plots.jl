@@ -1,5 +1,4 @@
 using QuantumHamlets
-using QuantumHamlets: quantumLand
 using QuantumClifford
 using Graphs
 using GraphMakie
@@ -13,8 +12,10 @@ using GraphIO
 using GraphIO.GraphML
 using EzXML
 
+include("comparison_scores.jl")
+
 #### 
-# g = loadgraph("./QuantumHamlets/QAOAgraphs/qaoa_100.graphml", GraphIO.GraphML.GraphMLFormat())
+# g = loadgraph(joinpath(@__DIR__, "QAOAgraphs", "qaoa_100.graphml"), GraphIO.GraphML.GraphMLFormat())
 # n = nv(g)
 
 # numHamlets = 2
@@ -22,8 +23,7 @@ using EzXML
 # hamletSize = n ÷ numHamlets
 
 # bury_reg = QuantumHamlets.bury_k(g, numHamlets)
-# buryLand = quantumLand(bury_reg, numHamlets, numHamlets*hamletSize)
-# bury_cost, _ = QuantumHamlets.matching_cost_of_partition(buryLand, g)
+# bury_cost = comparison_score(g, bury_reg, numHamlets)
 
 # metis_reg = Dict()
 # metis_part = Metis.partition(g,numHamlets)
@@ -31,14 +31,14 @@ using EzXML
 #     metis_reg[a] = metis_part[a]
 # end
 
-# metisLand = quantumLand(metis_reg, numHamlets, numHamlets*hamletSize)
-# metis_cost, _ = QuantumHamlets.matching_cost_of_partition(metisLand, g)
+# metis_cost = comparison_score(g, metis_reg, numHamlets)
 
 # Plots performance of METIS versus BURY on compiled graph states provided by a path to a directory with graphml files
 function metis_bury_comparison_from_dir(graphml_dir; hamletSizes = 2:8)
     pt = 4/3
     f = Figure(size=(900, 700),px_per_unit = 6.0, fontsize = 21pt)
-    ax = f[1,1] = Axis(f[1,1],  xlabel="Pre-compilation QAOA Circuit Size ",ylabel="VCG Required Bell Pairs")
+#    ax = f[1,1] = Axis(f[1,1],  title="METIS vs BURY on QAOA",xlabel="Pre-compilation QAOA Circuit Size ",ylabel=COMPARISON_OBJECTIVE_LABEL)
+    ax = f[1,1] = Axis(f[1,1],xlabel="Pre-compilation QAOA Circuit Size ",ylabel=COMPARISON_OBJECTIVE_LABEL)
     
     bury_costs = Dict()
     metis_costs = Dict()
@@ -49,7 +49,7 @@ function metis_bury_comparison_from_dir(graphml_dir; hamletSizes = 2:8)
 
     for file in readdir(graphml_dir)
         println(file)
-        g = loadgraph(graphml_dir*file, GraphIO.GraphML.GraphMLFormat())
+        g = loadgraph(joinpath(graphml_dir, file), GraphIO.GraphML.GraphMLFormat())
         n = nv(g)
         circuit_size = parse(Int, split(file, ['_', '.'])[2])
         for k in hamletSizes
@@ -58,10 +58,7 @@ function metis_bury_comparison_from_dir(graphml_dir; hamletSizes = 2:8)
             end
 
             bury_reg = QuantumHamlets.bury_k(g, k)
-            buryLand = quantumLand(bury_reg, k, n)
-            #bury_cost, _ = QuantumHamlets.naive_cost_of_partition(buryLand, g)
-            bury_cost, _ = QuantumHamlets.matching_cost_of_partition(buryLand, g)
-            #bury_cost = QuantumHamlets.cut_rank_cost(buryLand, g)            
+            bury_cost = comparison_score(g, bury_reg, k)
 
             push!(bury_costs[k], [circuit_size,bury_cost])
 
@@ -71,10 +68,7 @@ function metis_bury_comparison_from_dir(graphml_dir; hamletSizes = 2:8)
                 metis_reg[a] = metis_part[a]
             end
 
-            metisLand = quantumLand(metis_reg, k, n)
-            #metis_cost, _ = QuantumHamlets.naive_cost_of_partition(metisLand, g)
-            metis_cost, _ = QuantumHamlets.matching_cost_of_partition(metisLand, g)
-            #metis_cost = QuantumHamlets.cut_rank_cost(metisLand, g)
+            metis_cost = comparison_score(g, metis_reg, k)
             push!(metis_costs[k], [circuit_size,metis_cost])
         end
     end
@@ -108,4 +102,4 @@ function metis_bury_comparison_from_dir(graphml_dir; hamletSizes = 2:8)
     return f
 end
 
-f_qaoa = metis_bury_comparison_from_dir("./QuantumHamlets.jl/resources/QAOAgraphs_mini/", hamletSizes= [4, 8, 10, 13, 18, 20])
+f_qaoa = metis_bury_comparison_from_dir(joinpath(@__DIR__, "QAOAgraphs"), hamletSizes= [4, 8, 10, 13, 18, 20])
