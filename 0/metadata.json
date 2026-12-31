@@ -1,0 +1,44 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB6E9EQGKA4PHQ4C5D14XPZP",
+  "session_id": "01a2c98b-28d6-7372-b3df-a9d3b73ddc8d",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-31T16:17:52.256951812Z",
+  "branch": "Krastanov/codex/hamlets-downgrade-tests",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".github/workflows/downgrade.yml"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.3-astra",
+  "turn_id": "83ffb1a233e5",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 91547,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2239420,
+    "output_tokens": 6034,
+    "api_call_count": 31
+  },
+  "session_token_usage": {
+    "input_tokens": 150484,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 3127385,
+    "output_tokens": 10473,
+    "api_call_count": 53
+  },
+  "redaction": {
+    "replacements": 22,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 22,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
